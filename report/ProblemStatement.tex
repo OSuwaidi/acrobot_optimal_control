@@ -1,0 +1,47 @@
+\section{Problem Statement}
+The Acrobot is a two-link planar arm that is actuated only at the elbow (joint~2) and hangs from an unactuated shoulder (joint~1) that attaches it to a fixed support. Because there are two degrees of freedom but a single motor, the system is under-actuated, therefore, the arm has to pump energy into the swing with the elbow torque before it can reach the inverted pose, and it must then be held at that unstable equilibrium.
+This report solves the following problem: \emph{swing-up and stabilization of the Acrobot using differential dynamic programming (DDP) and comparing with iLQR on identical problems.}
+
+\subsection{Setup}
+The Acrobot shown in Fig.~\ref{fig:acrobot} has the following setup: Link masses $m_1=m_2=1$~kg, link lengths $l_1=l_2=1$~m, centre-of-mass distances $l_{c1}=l_{c2}=0.5$~m, link inertias about the centre of mass
+$I_1=I_2=ml^2/12=1/12$~kg\,m$^2$ and gravity $g=9.81$~m/s$^2$.
+$q_1$ is the angle of link~1 from the \emph{downward} vertical and $q_2$ the angle of link~2 relative to link~1. The state is $x=[q_1,\,q_2,\,\dot q_1,\,\dot q_2]^\top$ and the input $u$ is the elbow torque.
+The task is to move from the hanging pose $x_0=[0,0,0,0]^\top$ to the upright pose $x_{goal}=[\pi,0,0,0]^\top$.
+
+\begin{figure}[h]
+\centering\includegraphics[width=\linewidth]{acrobot_figure.png}
+\caption{Acrobot Schematic.}\label{fig:acrobot}
+\end{figure}
+
+\subsection{Implementation steps}
+\begin{itemize}
+    \item Derive the Acrobot's equations of motion, build the differentiable fourth order Runge-Kutta4 (RK4) map $x_{k+1}=F(x_k,u_k)$ and check equilibria and energy conservation in unforced simulation.
+    \item Formulate the optimal control problem defined in equations~\ref{eq:ocp} and~\ref{eq:cost}, and justify horizon and weights, reporting the peak torque.
+    \item Derive and implement full DDP and test several initial control sequences, documenting unsuccessful attempts.
+    \item Obtain iLQR by dropping the second-derivative terms and compare it with DDP.
+    \item Evaluate open-loop and feedback control on the discrete and on a finer continuous-time model, with initial-state perturbations and a velocity kick, and keep the arm upright for 5~s extra with a local LQR.
+\end{itemize}
+%A small cost alone is not accepted as evidence of success, so numerical success criteria are defined (Section~\ref{sec:criteria}).
+
+\subsection{Optimal control problem.}
+
+With $N=T/\Delta t$ steps, the problem is to minimize the total cost $J$ according to:
+\begin{equation}
+\min_{u_0,\dots,u_{N-1}}\; J = h(x_N)+\sum_{k=0}^{N-1} g(x_k,u_k),\qquad x_{k+1}=F(x_k,u_k),\,
+\label{eq:ocp}
+\end{equation}
+
+Where $h(x_N)$ is the terminal cost and $g(x_k,u_k)$ is the running cost:
+
+\begin{equation}
+h(x)=\tfrac12 (x-x_{goal})^\top Q_N (x-x_{goal}),\qquad
+g(x,u)=\frac{\Delta t}{2}\Big[(x-x_{goal})^\top Q\,(x-x_{goal})+r\,u^2\Big]
+\label{eq:cost}
+\end{equation}
+The terminal condition is a \emph{soft} penalty (no hard constraint $x_N=x_{goal}$).
+The horizon ($T$) and the weights ($Q, Q_N, r$) are chosen by a systematic sweep around a baseline. The baseline is $T=6$~s ($N=300$, $\Delta t=0.02$~s, the value suggested in the project statement), $Q=\mathrm{diag}(1,1,0.1,0.1)$, $r=0.01$ and $Q_N=\mathrm{diag}(10^3,10^3,10^2,10^2)$. The weights reflect the following reasoning:
+\begin{itemize}
+\item $Q$ penalizes the distance to the upright pose along the path, with a smaller weight on the velocities because the swing-up requires large velocities. 
+\item $Q_N$ is much larger than $Q$ so that the soft terminal penalty drives the final state to the target. 
+\item $r$ is small because the single actuator is weak and the swing-up needs large torques.
+\end{itemize}

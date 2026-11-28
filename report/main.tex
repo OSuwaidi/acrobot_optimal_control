@@ -1,0 +1,47 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{cleveref}
+\usepackage{cite}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../figures/}}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.1}
+
+\newcommand{\xg}{x_{goal}}
+
+\title{\textbf{Swing-up and Stabilization of the Acrobot\\ using Differential Dynamic Programming:\\ DDP versus iLQR}}
+\author{Omar Alsuwaidi, 1000xxxx and Yasmine Khattab, 100067769\\[2pt]
+\small Robotics Program, Khalifa University\\
+\small MEEN764 -- Optimal Control, Project 1}
+%%\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This project aims to solve the problem of swing-up and stabilization of Acrobot, a two-link under-actuated planar arm. First, the Lagrangian dynamics of the Acrobot are derived and discretized using fourth order Runge-Kutta4 (RK4) method, then the swing-up from the hanging pose to the upright pose is solved as a finite-horizon optimal control problem with full second-order Differential Dynamic Programming (DDP). The DDP optimization approach is compared with  iterative Linear Quadratic Regulator (iLQR), by applying the same code with the second-derivative terms removed, while keeping identical dynamics, cost, initial guesses and stopping tolerances. The dynamic model is first verified by checking the equilibrium configurations and the conservation of mechanical energy in unforced simulation. 
+
+\end{abstract}
+
+
+
+\input{ProblemStatement}
+\input{methods}
+%\input{methods}
+\input{results}
+%\input{sec_conclusion}
+
+\end{document}

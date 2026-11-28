@@ -5,7 +5,7 @@ acrobot from rest in the downward position to the fully extended upright
 position. It compares DDP with iLQR, then evaluates whether the resulting
 feedback controller can complete the maneuver and keep the arm upright.
 
-The implementation follows [the project manual](Acrobot%20-%20DDP%20Vs%20iLQR.pdf).
+The implementation follows [the project manual](Acrobot%20Project%20-%20DDP%20Vs%20iLQR.pdf).
 The code for the robot's model, optimization, comparisons, and evaluation are all in
 [Acrobot_DDP.ipynb](Acrobot_DDP.ipynb).
 

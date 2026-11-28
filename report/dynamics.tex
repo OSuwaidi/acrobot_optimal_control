@@ -1,0 +1,137 @@
+\section{Dynamics Derivation}
+\label{sec:dynamics}
+The equations of motion are derived with the Euler--Lagrange method.
+The same model is implemented in two independent ways (hand-derived closed form, and a Lagrangian built with JAX automatic differentiation)
+%and cross-checked numerically in Section~\ref{sec:modelchecks}.
+
+\subsection{Acobot Description}
+$q_1$ is the angle between the first link and the downward vertical, $q_2$ the angle between the second link and the first link, $u$ the motor torque at the second joint,
+$x=[q_1\;q_2\;\dot q_1\;\dot q_2]^\top$, start (down) $x_0=[0\;0\;0\;0]^\top$ and goal (up) $x_{goal}=[\pi\;0\;0\;0]^\top$.
+Table~\ref{tab:params} lists the parameters.
+\begin{table}[h]
+\centering
+\caption{Physical parameters.}
+\label{tab:params}
+\begin{tabular}{llr}
+\toprule
+Symbol & Meaning & Value\\
+\midrule
+$m_1,m_2$ & link masses & 1 kg\\
+$l_1,l_2$ & link lengths & 1 m\\
+$l_{c1},l_{c2}$ & distance from joint to centre of mass & 0.5 m\\
+$I_1,I_2$ & link inertia about own centre of mass, $ml^2/12$ & 1/12 kg\,m$^2$\\
+$g$ & gravity & 9.81 m/s$^2$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Kinematics}
+The absolute angle of link~2 from the downward vertical is $\theta_2=q_1+q_2$. The centres of mass are
+\begin{equation}
+p_1=l_{c1}\begin{bmatrix}\sin q_1\\-\cos q_1\end{bmatrix},\qquad
+p_2=l_1\begin{bmatrix}\sin q_1\\-\cos q_1\end{bmatrix}+l_{c2}\begin{bmatrix}\sin(q_1+q_2)\\-\cos(q_1+q_2)\end{bmatrix},
+\end{equation}
+and, differentiating with respect to time, the velocities are
+\begin{equation}
+v_1=l_{c1}\dot q_1\begin{bmatrix}\cos q_1\\ \sin q_1\end{bmatrix},\qquad
+v_2=l_1\dot q_1\begin{bmatrix}\cos q_1\\ \sin q_1\end{bmatrix}+l_{c2}(\dot q_1+\dot q_2)\begin{bmatrix}\cos(q_1+q_2)\\ \sin(q_1+q_2)\end{bmatrix}.
+\end{equation}
+
+\subsection{Energies and the Lagrangian}
+The squared velocities are
+\begin{align}
+|v_1|^2 &= l_{c1}^2\dot q_1^2,\\
+|v_2|^2 &= l_1^2\dot q_1^2+l_{c2}^2(\dot q_1+\dot q_2)^2+2l_1l_{c2}\big(\cos q_1\cos(q_1+q_2)+\sin q_1\sin(q_1+q_2)\big)\dot q_1(\dot q_1+\dot q_2).
+\end{align}
+Since $\cos q_1\cos(q_1+q_2)+\sin q_1\sin(q_1+q_2)=\cos q_2$,
+\begin{equation}
+|v_2|^2=l_1^2\dot q_1^2+l_{c2}^2(\dot q_1+\dot q_2)^2+2l_1l_{c2}\cos q_2\,\dot q_1(\dot q_1+\dot q_2).
+\end{equation}
+The kinetic and potential energies (potential zero at the shoulder height) are
+\begin{align}
+T &= \tfrac12 m_1|v_1|^2+\tfrac12 I_1\dot q_1^2+\tfrac12 m_2|v_2|^2+\tfrac12 I_2(\dot q_1+\dot q_2)^2,\\
+V &= m_1 g y_1+m_2 g y_2=-m_1 g\,l_{c1}\cos q_1-m_2 g\big(l_1\cos q_1+l_{c2}\cos(q_1+q_2)\big).
+\end{align}
+
+\paragraph{Mass matrix.}
+Substituting the squared velocities in $T$,
+\begin{multline}
+T=\tfrac12(m_1l_{c1}^2+I_1)\dot q_1^2+\tfrac12 m_2\big[l_1^2\dot q_1^2+l_{c2}^2(\dot q_1+\dot q_2)^2+2l_1l_{c2}\cos q_2\,\dot q_1(\dot q_1+\dot q_2)\big]\\
++\tfrac12 I_2(\dot q_1+\dot q_2)^2 .
+\end{multline}
+Expanding $(\dot q_1+\dot q_2)^2=\dot q_1^2+2\dot q_1\dot q_2+\dot q_2^2$ and $\dot q_1(\dot q_1+\dot q_2)=\dot q_1^2+\dot q_1\dot q_2$ and collecting the velocity coefficients gives
+\begin{align}
+\text{coefficient of } \dot q_1^2 &: \tfrac12\big[I_1+I_2+m_1l_{c1}^2+m_2(l_1^2+l_{c2}^2+2l_1l_{c2}\cos q_2)\big],\\
+\text{coefficient of } \dot q_2^2 &: \tfrac12(I_2+m_2l_{c2}^2),\\
+\text{coefficient of } \dot q_1\dot q_2 &: I_2+m_2(l_{c2}^2+l_1l_{c2}\cos q_2).
+\end{align}
+Comparing with $T=\tfrac12\dot q^\top M\dot q=\tfrac12[M_{11}\dot q_1^2+2M_{12}\dot q_1\dot q_2+M_{22}\dot q_2^2]$ yields
+\begin{align}
+M_{11}&=I_1+I_2+m_1l_{c1}^2+m_2(l_1^2+l_{c2}^2+2l_1l_{c2}\cos q_2),\\
+M_{12}&=M_{21}=I_2+m_2(l_{c2}^2+l_1l_{c2}\cos q_2),\qquad M_{22}=I_2+m_2l_{c2}^2 
+\end{align}
+With $a_1=I_1+I_2+m_1l_{c1}^2+m_2(l_1^2+l_{c2}^2)$, $a_2=m_2l_1l_{c2}$ and $a_3=I_2+m_2l_{c2}^2$,
+\begin{equation}
+M(q)=\begin{bmatrix}a_1+2a_2\cos q_2 & a_3+a_2\cos q_2\\ a_3+a_2\cos q_2 & a_3\end{bmatrix}.
+\label{eq:M}
+\end{equation}
+For $m=1$~kg, $l=1$~m, $l_c=0.5$~m, $I=1/12$~kg\,m$^2$: $a_1=\tfrac1{12}+\tfrac1{12}+\tfrac14+(1+\tfrac14)=\tfrac53$, $a_2=1\cdot1\cdot0.5=\tfrac12$ and $a_3=\tfrac1{12}+\tfrac14=\tfrac13$.
+
+The mass matrix can also be obtained as $M=\partial^2T/\partial\dot q^2$
+%which is how the autodiff is built; $\det M=\tfrac49-\tfrac14\cos^2 q_2\ge0.194$, so $M$ is always invertible.
+
+\paragraph{Euler--Lagrange equations.}
+With $L=T-V$,
+\begin{equation}
+\frac{d}{dt}\frac{\partial L}{\partial\dot q}-\frac{\partial L}{\partial q}=Q,\qquad Q=\begin{bmatrix}0\\u\end{bmatrix}.
+\end{equation}
+\emph{Generalized force.} The motor applies $+u$ to link~2 and $-u$ to link~1, so the virtual work is $u\,\delta\theta_2-u\,\delta q_1=u\,\delta(q_1+q_2)-u\,\delta q_1=u\,\delta q_2$.
+Because $q_2$ is the relative angle, the torque enters only the $q_2$ equation and the generalized force $Q=[0\;u]^\top$.
+
+\emph{First term.} Since $V$ does not depend on $\dot q$, $\partial L/\partial\dot q=M\dot q$ and
+\begin{equation}
+\frac{d}{dt}\frac{\partial L}{\partial\dot q}=M\ddot q+\dot M\dot q,\qquad
+\dot M=-a_2\sin q_2\,\dot q_2\begin{bmatrix}2&1\\1&0\end{bmatrix},\qquad
+\dot M\dot q=-a_2\sin q_2\,\dot q_2\begin{bmatrix}2\dot q_1+\dot q_2\\ \dot q_1\end{bmatrix}.
+\end{equation}
+\emph{Second term.} In $T$ only $M$ depends on $q$, hence $\partial T/\partial q_i=\tfrac12\dot q^\top\frac{\partial M}{\partial q_i}\dot q$, i.e.
+\begin{equation}
+\frac{\partial T}{\partial q_1}=0,\qquad \frac{\partial T}{\partial q_2}=-a_2\sin q_2\,(\dot q_1^2+\dot q_1\dot q_2),
+\end{equation}
+because $\partial M/\partial q_1=0$ and $\partial M/\partial q_2=-a_2\sin q_2\begin{bmatrix}2&1\\1&0\end{bmatrix}$.
+Substituting into the Euler--Lagrange equation, $(M\ddot q+\dot M\dot q)-\big(\tfrac{\partial T}{\partial q}-\tfrac{\partial V}{\partial q}\big)=Q$.
+
+\paragraph{Coriolis/centrifugal and gravity terms.}
+Grouping the velocity-quadratic terms and the pose-only terms,
+\begin{equation}
+c(q,\dot q)=\dot M\dot q-\frac{\partial T}{\partial q}=\begin{bmatrix}-a_2\sin q_2\,(2\dot q_1\dot q_2+\dot q_2^2)\\ a_2\sin q_2\,\dot q_1^2\end{bmatrix},
+\label{eq:c}
+\end{equation}
+\begin{equation}
+G(q)=\frac{\partial V}{\partial q}=\begin{bmatrix}(m_1l_{c1}+m_2l_1)g\sin q_1+m_2l_{c2}g\sin(q_1+q_2)\\ m_2l_{c2}g\sin(q_1+q_2)\end{bmatrix},
+\label{eq:G}
+\end{equation}
+with $(m_1l_{c1}+m_2l_1)g=14.715$ and $m_2l_{c2}g=4.905$.
+
+\subsection{Equations of motion and state-space form}
+\begin{equation}
+M(q)\,\ddot q+c(q,\dot q)+G(q)=Q=\begin{bmatrix}0\\u\end{bmatrix}\quad\Rightarrow\quad
+\ddot q=M(q)^{-1}\big(Q-c(q,\dot q)-G(q)\big),
+\end{equation}
+and with $x=[q^\top\;\dot q^\top]^\top$,
+\begin{equation}
+\dot x=f(x,u)=\begin{bmatrix}\dot q\\ M(q)^{-1}\big(Q-c(q,\dot q)-G(q)\big)\end{bmatrix}.
+\label{eq:f}
+\end{equation}
+
+\subsection{Discrete-time model}
+With a zero-order hold the torque is constant on $[t_k,t_k+\Delta t]$ and the fourth-order Runge--Kutta map
+\begin{equation}
+\begin{aligned}
+k_1&=f(x_k,u_k), & k_2&=f(x_k+\tfrac{\Delta t}{2}k_1,u_k),\\
+k_3&=f(x_k+\tfrac{\Delta t}{2}k_2,u_k), & k_4&=f(x_k+\Delta t\,k_3,u_k),
+\end{aligned}\qquad
+x_{k+1}=F(x_k,u_k)=x_k+\tfrac{\Delta t}{6}(k_1+2k_2+2k_3+k_4)
+\label{eq:rk4}
+\end{equation}
+is differentiable with respect to $x_k$ and $u_k$, so JAX can provide its first and second derivatives for DDP.

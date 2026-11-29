@@ -20,8 +20,7 @@ neglected, and gravity is 9.81 m/s².
 
 The state is `x = [q1, q2, q1_dot, q2_dot]`, where `q1` is measured from the
 downward vertical and `q2` is the relative elbow angle. The initial state is
-`[0, 0, 0, 0]`; the target is `[π, 0, 0, 0]`. Since the motor acts on the relative
-angle `q2`, its virtual work is `u δq2`, giving generalized forces `[0, u]`.
+`[0, 0, 0, 0]` and the target is `[π, 0, 0, 0]` (upwards). Since the motor acts on the relative angle `q2`, its virtual work is `u δq2`, giving generalized forces `[0, u]`.
 
 The equations of motion are integrated with fourth-order Runge–Kutta (RK4),
 with torque held constant over each control interval. Equilibrium checks and an
@@ -47,8 +46,8 @@ $$
 | Relative objective-reduction tolerance | `1e-6` |
 | Maximum solver iterations | 600 |
 
-The six-second horizon follows the brief's suggested starting point. The weight
-sweeps examine the trade-off between reaching the target and using torque;
+The six-second horizon follows the manual's suggested starting point. The weight
+costs sweeps examine the trade-off between reaching the target and using torque, where
 `r = 0.1` reduces peak torque compared with the `r = 0.01` baseline. The terminal
 penalty is soft, so reaching the target exactly is not guaranteed. There is no
 hard torque constraint.
@@ -56,11 +55,11 @@ hard torque constraint.
 ## DDP and iLQR
 
 JAX computes derivatives of the discrete dynamics in double precision. Full DDP
-retains the second-derivative dynamics terms in the backward recursion; the
-iLQR option omits them. Both use regularization and a forward rollout with line
+retains the second-derivative dynamics terms in the backward recursion, whereas the
+iLQR method omits them. Both use regularization and a forward rollout with line
 search, with the same dynamics, cost, initial guesses, and stopping rules.
 
-Five initial torque sequences are tested: zero, small Gaussian noise, larger
+We tested five initial torque sequences: zero, small Gaussian noise, larger
 Gaussian noise, a sinusoid, and a sign-based heuristic. Parameter sweeps also
 vary the cost weights and horizon. The notebook records objective value,
 iterations, solve time, terminal error, peak torque, and solver status.
@@ -71,7 +70,7 @@ For zero initial torque, the saved comparison gives:
 | --- | ---: | ---: |
 | Objective | 32.6169 | 32.6169 |
 | Iterations | 176 | 519 |
-| Reported solve time | 2.37 s | 1.29 s |
+| Reported solve time | 1.87 s | 1.14 s |
 | Terminal state-error norm | 0.00225 | 0.00225 |
 | Peak torque | 11.78 N·m | 11.78 N·m |
 
@@ -84,7 +83,7 @@ minimum.
 
 ![DDP and iLQR convergence for zero and large random initial guesses](visual_outputs/fig_convergence.png)
 
-Each objective-gap curve uses its own run's final cost as the reference.
+DDP and iLQR are distinguished by color. Solid lines show zero initial torque and dashed lines show the large random guess. Each objective-gap curve uses its own run's final cost as the reference.
 
 Unsuccessful cases are retained in the baseline-weight sweeps (`r = 0.01`).
 Increasing both running velocity weights to `1.0` reaches the 600-iteration limit with terminal
@@ -96,7 +95,7 @@ successful swing-up.
 ## Execution and stabilization
 
 The evaluation uses the zero-initialized DDP solution. Open-loop execution
-replays its planned torque, while feedback corrects deviations from the nominal
+replays its planned torque, while feedback additionally corrects deviations from the nominal
 state trajectory:
 
 $$
@@ -104,22 +103,32 @@ u_k^{\mathrm{open}}=\bar u_k,\qquad
 u_k^{\mathrm{feedback}}=\bar u_k-K_k(x_k-\bar x_k).
 $$
 
-Both are first tested with the optimizer's discrete model, then with the same
-continuous-time equations integrated using 20 RK4 substeps per control interval.
+Both execution policies are first tested with the optimizer's discrete model, then with the same continuous-time equations integrated using 20 RK4 substeps per control interval.
 In the saved nominal runs, both execution modes succeed on the discrete model.
 On the finer integration, open loop misses the target, while feedback retains a
 terminal error of approximately `0.00225`.
 
-The comparison is repeated with initial-state perturbations and velocity kicks
-halfway through the maneuver. At three seconds, the example below adds
-`0.1 × [1, −1] / √2 rad/s` to the joint velocities.
+The comparison is repeated with initial-state perturbations and a diverse
+velocity-kick grid: magnitudes `0.05` and `0.2 rad/s`, times `2` and `4 s`,
+and directions `+d` and `-d`, where `d = [1, -1] / sqrt(2)`. Each of the eight
+cases is tested with open loop and feedback, followed by the five-second hold.
+This covers timing and direction as well as magnitude, while retaining only
+two magnitudes. The opposite directions lie on one axis in joint-velocity space.
 
-![Open-loop and feedback responses to a velocity kick at three seconds](visual_outputs/fig_velocity_kick.png)
+![Eight velocity-kick cases, comparing open loop and feedback](visual_outputs/fig_velocity_kick_grid.png)
+
+The example histories and animation use the same fixed grid case, with a
+`0.2 rad/s` kick at `4 s` in direction `-d`.
+
+![Open-loop and feedback responses to the late negative velocity kick](visual_outputs/fig_velocity_kick.png)
 
 Feedback passes the swing-up and hold tests in all 20 initial-state trials at
 perturbation norms `0.001` and `0.003`, and in 15 of 20 at `0.01`. Open loop fails
-those tests in all these trials. Feedback also passes for each of the four
-velocity kicks tested: `0.02`, `0.05`, `0.1`, and `0.2 rad/s`.
+those tests in all these initial-state trials. In the eight velocity-kick cases,
+feedback passes both swing-up and hold in 6/8, compared with 0/8 for open
+loop. All four smaller kicks pass with feedback. The larger kick fails at
+2 s in direction `-d` and at 4 s in direction `+d`, demonstrating sensitivity
+to timing and direction.
 
 After the maneuver, a local discrete LQR controller is applied for five seconds,
 using `Q_L = diag(10, 10, 1, 1)` and `R_L = 1`. This hold controller is used after
@@ -133,7 +142,7 @@ combine the angle and velocity components without normalization. Values of
 `1000` in the failure summaries are a divergence sentinel or reporting cap,
 not a torque limit.
 
-The figures and numbers above are from the notebook's saved experiments.
+The figures and numbers above come from the completed fresh-kernel run. Both torque weights (`0.01` and `0.1`) are compared explicitly, but all further evaluation uses `0.1`.
 
 ## Running the notebook
 

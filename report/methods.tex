@@ -1,16 +1,13 @@
 \section{Methods}
 \label{sec:methods}
 
-%%%%%%%%%%%%%%%%%%%%%%%% Dynamics %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Dynamics Derivation}
 \label{sec:dynamics}
 The equations of motion are derived with the Euler--Lagrange method.
-The same model is implemented in two independent ways (hand-derived closed form, and a Lagrangian built with JAX automatic differentiation)
-%and cross-checked numerically in Section~\ref{sec:modelchecks}.
+The model is implemented in two ways: a hand-derived closed form and a Lagrangian formulation using JAX automatic differentiation.
 
-\subsubsection{Acobot Description}
-$q_1$ is the angle between the first link and the downward vertical, $q_2$ the angle between the second link and the first link, $u$ the motor torque at the second joint,
-$x=[q_1\;q_2\;\dot q_1\;\dot q_2]^\top$, start (down) $x_0=[0\;0\;0\;0]^\top$ and goal (up) $x_{goal}=[\pi\;0\;0\;0]^\top$.
+\subsubsection{Acrobot Description}
+$q_1$ is the angle between the first link and the downward vertical, and $q_2$ is the angle of the second link relative to the first. The input $u$ is the motor torque at the second joint. The state is $x=[q_1\;q_2\;\dot q_1\;\dot q_2]^\top$, with start $x_0=[0\;0\;0\;0]^\top$ (down) and goal $x_{goal}=[\pi\;0\;0\;0]^\top$ (up).
 Table~\ref{tab:params} lists the parameters.
 \begin{table}[h]
 \centering
@@ -31,126 +28,119 @@ $g$ & gravity & 9.81 m/s$^2$\\
 
 \subsubsection{Kinematics}
 The absolute angle of link~2 from the downward vertical is $\theta_2=q_1+q_2$. The centres of mass are
-\begin{equation}
+\begin{equation*}
 p_1=l_{c1}\begin{bmatrix}\sin q_1\\-\cos q_1\end{bmatrix},\qquad
 p_2=l_1\begin{bmatrix}\sin q_1\\-\cos q_1\end{bmatrix}+l_{c2}\begin{bmatrix}\sin(q_1+q_2)\\-\cos(q_1+q_2)\end{bmatrix},
-\end{equation}
+\end{equation*}
 and, differentiating with respect to time, the velocities are
-\begin{equation}
+\begin{equation*}
 v_1=l_{c1}\dot q_1\begin{bmatrix}\cos q_1\\ \sin q_1\end{bmatrix},\qquad
 v_2=l_1\dot q_1\begin{bmatrix}\cos q_1\\ \sin q_1\end{bmatrix}+l_{c2}(\dot q_1+\dot q_2)\begin{bmatrix}\cos(q_1+q_2)\\ \sin(q_1+q_2)\end{bmatrix}.
-\end{equation}
+\end{equation*}
 
 \subsubsection{Energies and the Lagrangian}
 The squared velocities are
-\begin{align}
+\begin{align*}
 |v_1|^2 &= l_{c1}^2\dot q_1^2,\\
 |v_2|^2 &= l_1^2\dot q_1^2+l_{c2}^2(\dot q_1+\dot q_2)^2+2l_1l_{c2}\big(\cos q_1\cos(q_1+q_2)+\sin q_1\sin(q_1+q_2)\big)\dot q_1(\dot q_1+\dot q_2).
-\end{align}
+\end{align*}
 Since $\cos q_1\cos(q_1+q_2)+\sin q_1\sin(q_1+q_2)=\cos q_2$,
-\begin{equation}
+\begin{equation*}
 |v_2|^2=l_1^2\dot q_1^2+l_{c2}^2(\dot q_1+\dot q_2)^2+2l_1l_{c2}\cos q_2\,\dot q_1(\dot q_1+\dot q_2).
-\end{equation}
+\end{equation*}
 The kinetic and potential energies (potential zero at the shoulder height) are
-\begin{align}
+\begin{align*}
 T &= \tfrac12 m_1|v_1|^2+\tfrac12 I_1\dot q_1^2+\tfrac12 m_2|v_2|^2+\tfrac12 I_2(\dot q_1+\dot q_2)^2,\\
 V &= m_1 g y_1+m_2 g y_2=-m_1 g\,l_{c1}\cos q_1-m_2 g\big(l_1\cos q_1+l_{c2}\cos(q_1+q_2)\big).
-\end{align}
+\end{align*}
 
 \paragraph{Mass matrix.}
 Substituting the squared velocities in $T$,
-\begin{multline}
+\begin{multline*}
 T=\tfrac12(m_1l_{c1}^2+I_1)\dot q_1^2+\tfrac12 m_2\big[l_1^2\dot q_1^2+l_{c2}^2(\dot q_1+\dot q_2)^2+2l_1l_{c2}\cos q_2\,\dot q_1(\dot q_1+\dot q_2)\big]\\
 +\tfrac12 I_2(\dot q_1+\dot q_2)^2 .
-\end{multline}
+\end{multline*}
 Expanding $(\dot q_1+\dot q_2)^2=\dot q_1^2+2\dot q_1\dot q_2+\dot q_2^2$ and $\dot q_1(\dot q_1+\dot q_2)=\dot q_1^2+\dot q_1\dot q_2$ and collecting the velocity coefficients gives
-\begin{align}
+\begin{align*}
 \text{coefficient of } \dot q_1^2 &: \tfrac12\big[I_1+I_2+m_1l_{c1}^2+m_2(l_1^2+l_{c2}^2+2l_1l_{c2}\cos q_2)\big],\\
 \text{coefficient of } \dot q_2^2 &: \tfrac12(I_2+m_2l_{c2}^2),\\
 \text{coefficient of } \dot q_1\dot q_2 &: I_2+m_2(l_{c2}^2+l_1l_{c2}\cos q_2).
-\end{align}
+\end{align*}
 Comparing with $T=\tfrac12\dot q^\top M\dot q=\tfrac12[M_{11}\dot q_1^2+2M_{12}\dot q_1\dot q_2+M_{22}\dot q_2^2]$ yields
-\begin{align}
+\begin{align*}
 M_{11}&=I_1+I_2+m_1l_{c1}^2+m_2(l_1^2+l_{c2}^2+2l_1l_{c2}\cos q_2),\\
-M_{12}&=M_{21}=I_2+m_2(l_{c2}^2+l_1l_{c2}\cos q_2),\qquad M_{22}=I_2+m_2l_{c2}^2 
-\end{align}
+M_{12}&=M_{21}=I_2+m_2(l_{c2}^2+l_1l_{c2}\cos q_2),\qquad M_{22}=I_2+m_2l_{c2}^2
+\end{align*}
 With $a_1=I_1+I_2+m_1l_{c1}^2+m_2(l_1^2+l_{c2}^2)$, $a_2=m_2l_1l_{c2}$ and $a_3=I_2+m_2l_{c2}^2$,
-\begin{equation}
+\begin{equation*}
 M(q)=\begin{bmatrix}a_1+2a_2\cos q_2 & a_3+a_2\cos q_2\\ a_3+a_2\cos q_2 & a_3\end{bmatrix}.
-\label{eq:M}
-\end{equation}
+\end{equation*}
 For $m=1$~kg, $l=1$~m, $l_c=0.5$~m, $I=1/12$~kg\,m$^2$: $a_1=\tfrac1{12}+\tfrac1{12}+\tfrac14+(1+\tfrac14)=\tfrac53$, $a_2=1\cdot1\cdot0.5=\tfrac12$ and $a_3=\tfrac1{12}+\tfrac14=\tfrac13$.
 
-The mass matrix can also be obtained as $M=\partial^2T/\partial\dot q^2$
-%which is how the autodiff is built; $\det M=\tfrac49-\tfrac14\cos^2 q_2\ge0.194$, so $M$ is always invertible.
+The mass matrix can also be obtained as $M=\partial^2T/\partial\dot q^2$.
 
 \paragraph{Euler--Lagrange equations.}
 With $L=T-V$,
-\begin{equation}
+\begin{equation*}
 \frac{d}{dt}\frac{\partial L}{\partial\dot q}-\frac{\partial L}{\partial q}=Q,\qquad Q=\begin{bmatrix}0\\u\end{bmatrix}.
-\end{equation}
+\end{equation*}
 \emph{Generalized force.} The motor applies $+u$ to link~2 and $-u$ to link~1, so the virtual work is $u\,\delta\theta_2-u\,\delta q_1=u\,\delta(q_1+q_2)-u\,\delta q_1=u\,\delta q_2$.
 Because $q_2$ is the relative angle, the torque enters only the $q_2$ equation and the generalized force $Q=[0\;u]^\top$.
 
 \emph{First term.} Since $V$ does not depend on $\dot q$, $\partial L/\partial\dot q=M\dot q$ and
-\begin{equation}
+\begin{equation*}
 \frac{d}{dt}\frac{\partial L}{\partial\dot q}=M\ddot q+\dot M\dot q,\qquad
 \dot M=-a_2\sin q_2\,\dot q_2\begin{bmatrix}2&1\\1&0\end{bmatrix},\qquad
 \dot M\dot q=-a_2\sin q_2\,\dot q_2\begin{bmatrix}2\dot q_1+\dot q_2\\ \dot q_1\end{bmatrix}.
-\end{equation}
+\end{equation*}
 \emph{Second term.} In $T$ only $M$ depends on $q$, hence $\partial T/\partial q_i=\tfrac12\dot q^\top\frac{\partial M}{\partial q_i}\dot q$, i.e.
-\begin{equation}
+\begin{equation*}
 \frac{\partial T}{\partial q_1}=0,\qquad \frac{\partial T}{\partial q_2}=-a_2\sin q_2\,(\dot q_1^2+\dot q_1\dot q_2),
-\end{equation}
+\end{equation*}
 because $\partial M/\partial q_1=0$ and $\partial M/\partial q_2=-a_2\sin q_2\begin{bmatrix}2&1\\1&0\end{bmatrix}$.
 Substituting into the Euler--Lagrange equation, $(M\ddot q+\dot M\dot q)-\big(\tfrac{\partial T}{\partial q}-\tfrac{\partial V}{\partial q}\big)=Q$.
 
 \paragraph{Coriolis/centrifugal and gravity terms.}
 Grouping the velocity-quadratic terms and the pose-only terms,
-\begin{equation}
+\begin{equation*}
 c(q,\dot q)=\dot M\dot q-\frac{\partial T}{\partial q}=\begin{bmatrix}-a_2\sin q_2\,(2\dot q_1\dot q_2+\dot q_2^2)\\ a_2\sin q_2\,\dot q_1^2\end{bmatrix},
-\label{eq:c}
-\end{equation}
-\begin{equation}
+\end{equation*}
+\begin{equation*}
 G(q)=\frac{\partial V}{\partial q}=\begin{bmatrix}(m_1l_{c1}+m_2l_1)g\sin q_1+m_2l_{c2}g\sin(q_1+q_2)\\ m_2l_{c2}g\sin(q_1+q_2)\end{bmatrix},
-\label{eq:G}
-\end{equation}
+\end{equation*}
 with $(m_1l_{c1}+m_2l_1)g=14.715$ and $m_2l_{c2}g=4.905$.
 
 \subsubsection{Equations of motion and state-space form}
-\begin{equation}
+\begin{equation*}
 M(q)\,\ddot q+c(q,\dot q)+G(q)=Q=\begin{bmatrix}0\\u\end{bmatrix}\quad\Rightarrow\quad
 \ddot q=M(q)^{-1}\big(Q-c(q,\dot q)-G(q)\big),
-\end{equation}
+\end{equation*}
 and with $x=[q^\top\;\dot q^\top]^\top$,
-\begin{equation}
+\begin{equation*}
 \dot x=f(x,u)=\begin{bmatrix}\dot q\\ M(q)^{-1}\big(Q-c(q,\dot q)-G(q)\big)\end{bmatrix}.
-\label{eq:f}
-\end{equation}
+\end{equation*}
 
 \subsubsection{Discrete-time model}
-The dynamic model is discretized using fourth-order Runge-Kutta map with zero-order hold; the torque is constant on $[t_k,t_k+\Delta t]$. Four intermediate slope points with constant input over each sampling interval are calculated, and the next state $x_{k+1}$ is updated using their weighted combination:
-\begin{equation}
+The dynamics are discretized with a fourth-order Runge--Kutta map and zero-order hold, so the torque is constant on $[t_k,t_k+\Delta t]$. The next state is obtained from a weighted combination of four slopes evaluated over the interval:
+\begin{equation*}
 \begin{aligned}
 k_1&=f(x_k,u_k), & k_2&=f(x_k+\tfrac{\Delta t}{2}k_1,u_k),\\
 k_3&=f(x_k+\tfrac{\Delta t}{2}k_2,u_k), & k_4&=f(x_k+\Delta t\,k_3,u_k),
 \end{aligned}\qquad
 x_{k+1}=F(x_k,u_k)=x_k+\tfrac{\Delta t}{6}(k_1+2k_2+2k_3+k_4)
-\label{eq:rk4}
-\end{equation}
+\end{equation*}
 
 This returns a discretized model that is differentiable with respect to $x_k$ and $u_k$, so JAX can provide its first and second derivatives for DDP.
 
-%%%%%%%%%%%%%%%%%%%%%%%%5 DDP %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \subsection{Dynamic programming on the discrete problem}
 \label{sec:ddp}
-Let $V_k(x)$ be the optimal cost-to-go (value function) from step $k$, with $V_N(x)=h(x)$ and $V_k(x)=\min_u H_k(x,u)$ where the action value is:
-\begin{equation}
+Let $V_k(x)$ be the optimal cost-to-go (value function) from step $k$, with $V_N(x)=h(x)$ and $V_k(x)=\min_u H_k(x,u)$. The action value is
+\begin{equation*}
 H_k(x,u)=g(x,u)+V_{k+1}\big(F(x,u)\big).
-\end{equation}
+\end{equation*}
 The local quadratic approximation of the action-value function $H_k$ is derived around a nominal trajectory $(\bar x_k,\bar u_k)$ with $\bar x_{k+1}=F(\bar x_k,\bar u_k)$ by expanding $H_k$ to second order in $(\delta x,\delta u)$.
-Let $V'_x,V'_{xx}$ be the gradient and Hessian of the next state's value function ($V_{k+1}$ at $\bar x_{k+1}$), the chain and product rules give:
+Let $V'_x,V'_{xx}$ be the gradient and Hessian of the next-stage value function $V_{k+1}$ at $\bar x_{k+1}$. The chain and product rules give
 \begin{align}
 H_x&=g_x+F_x^\top V'_x, & H_u&=g_u+F_u^\top V'_x,\nonumber\\
 H_{xx}&=g_{xx}+F_x^\top V'_{xx}F_x+\boxed{V'_x\!\cdot\!F_{xx}}, &
@@ -165,64 +155,53 @@ The first-order terms $H_x,H_u$ and the Gauss--Newton parts of the second-order 
 
 \paragraph{Optimal correction.}
 
-The quadratic model of $H$ is therefore:
+The quadratic model of $H$ is therefore
 \begin{equation}
 H^0+H_x^\top\delta x+H_u^\top\delta u+\tfrac12\delta x^\top H_{xx}\delta x+\delta u^\top H_{ux}\delta x+\tfrac12\delta u^\top H_{uu}\delta u.
 \label{eq:quadmodel}
 \end{equation}
 
-To minimize over $u$, we set  $\partial H/\partial\delta u=H_u+H_{ux}\delta x+H_{uu}\delta u=0$, which gives:
+To minimize over $u$, we set  $\partial H/\partial\delta u=H_u+H_{ux}\delta x+H_{uu}\delta u=0$, which gives
 \begin{equation}
 \delta u^*=-k-K\,\delta x,\qquad k=\tilde H_{uu}^{-1}H_u,\quad K=\tilde H_{uu}^{-1}H_{ux},\quad \tilde H_{uu}=H_{uu}+\mu I,
 \label{eq:gains}
 \end{equation}
-Where $k$ and $K$ are the feedforward and feedback gains respectively. Setting $\partial H/\partial\delta u=0$ gives a minimum only if $\tilde H_{uu}\succ0$, where  $\mu\ge0$ is the regularization term.
+Here, $k$ and $K$ are the feedforward and feedback gains, respectively. Setting $\partial H/\partial\delta u=0$ gives a minimum only if $\tilde H_{uu}\succ0$, where  $\mu\ge0$ is the regularization term.
 
-Substituting $\delta u^*$ into~\eqref{eq:quadmodel} (since the quadratic model of $V$ is the quadratic model of $H$ with the minimizing $\delta u*$ plugged in) and collecting terms by powers of $\delta x$ gives the updated value-function expansion that is passed to step $k-1$:
-\begin{align}
+Substituting $\delta u^*$ into~\eqref{eq:quadmodel} (since the quadratic model of $V$ is the quadratic model of $H$ with the minimizing $\delta u^*$ substituted) and collecting terms by powers of $\delta x$ gives the updated value-function expansion that is passed to step $k-1$:
+\begin{align*}
 V^0&=H^0-H_u^\top k+\tfrac12 k^\top H_{uu}k,\\
 V_x&=H_x-K^\top H_u-H_{ux}^\top k+K^\top H_{uu}k,\\
 V_{xx}&=H_{xx}-H_{ux}^\top K-K^\top H_{ux}+K^\top H_{uu}K.
-\end{align}
+\end{align*}
 For $\mu=0$ these reduce to $V_x=H_x-H_{ux}^\top H_{uu}^{-1}H_u$ and $V_{xx}=H_{xx}-H_{ux}^\top H_{uu}^{-1}H_{ux}$.
 
-At the terminal step $N$, the gradient and hessian of the value function are:
-\begin{equation}
+At the terminal step $N$, the gradient and Hessian of the value function are
+\begin{equation*}
 V_x=Q_N(\bar x_N-x_{goal}),  V_{xx}=Q_N
-\label{eq:terminal_Vx_Vxx}
-\end{equation}
+\end{equation*}
 
-%The predicted change of the cost for a step $\alpha$ is
-%\begin{equation}
-%\Delta J(\alpha)=-\alpha\sum_k k_k^\top H_{u,k}+\tfrac12\alpha^2\sum_k k_k^\top H_{uu,k}k_k
-%\label{eq:costchange}
-%\end{equation}
 
 
 \subsubsection{Algorithm}
-One iteration consists of a \emph{backward recursion} over the whole nominal trajectory $(\bar x_k,\bar u_k)$, which produces the feedforward terms $k_k$ and feedback gains $K_k$, and a \emph{forward pass} that applies them to the true nonlinear dynamics to produce a new trajectory:
+One iteration consists of a \emph{backward recursion} over the whole nominal trajectory $(\bar x_k,\bar u_k)$, which produces the feedforward terms $k_k$ and feedback gains $K_k$, and a \emph{forward pass} that applies them to the nonlinear dynamics to produce a new trajectory:
 \begin{equation}
 u^{new}_k=\bar u_k-\alpha\,k_k-K_k\,(x^{new}_k-\bar x_k),\qquad x^{new}_{k+1}=F(x^{new}_k,u^{new}_k),\qquad x^{new}_0=x_0 ,
 \label{eq:forward}
 \end{equation}
 where $\alpha\in\{1,\tfrac12,\tfrac14,\dots\}$ is the line-search step size, which scales only the feedforward part. The new trajectory is accepted as the nominal trajectory for the next backward pass if its cost is lower than that of the current nominal trajectory. Otherwise $\alpha$ is halved and the rollout is repeated. If no $\alpha$ gives a decrease, the regularization $\mu$ is increased and the backward pass is recomputed.
 
-In the case where $H_{uu}$ is not positive definite (for DDP the term $V'_x\!\cdot\!F_{uu}$ can have either sign), $\delta u^*$ is not a minimizer. Therefore regularization is required by adding $\mu I$ to $H_{uu}$. The regularization term $\mu$ is raised by a factor that doubles at every failure,
-\begin{equation}
-\mu\gets\mu\,\delta\mu,\quad \delta\mu\gets\max(2\delta\mu,2)
-\label{eq:regularization}
-\end{equation}
-\paragraph{Regularization}
-when $H_{uu}+\mu I$ is not positive definite or when no $\alpha$ gives a sufficient decrease and is lowered after every accepted step.
-The line search protects against the fact that the quadratic model is valid only near the nominal trajectory.
+When $H_{uu}$ is not positive definite, the local quadratic model does not give a minimum. In DDP, the term $V'_x\!\cdot\!F_{uu}$ can have either sign. We regularize the control Hessian by adding $\mu I$ to $H_{uu}$ and increase $\mu$ after a failed backward pass or line search:
+\begin{equation*}
+\delta\mu\gets\max(2\delta\mu,2),\quad \mu\gets\max(\mu\,\delta\mu,10^{-6})
+\end{equation*}
+The regularization is reduced after an accepted step. The line search accounts for the fact that the quadratic approximation is reliable only near the nominal trajectory.
 
 \paragraph{Convergence.}
-Two quantities are monitored to check for convergence: the objective reduction $\Delta J=J-J^{new}$ and the size of the control correction $\max_k|k_k|$ (the feedforward part of $\delta u^*$). The iteration stops when $\Delta J<10^{-6}\max(1,|J|)$, $\max_k|k_k|<10^{-3}$ and the regularization is negligible ($\mu\le10^{-6}$). Requiring all three conditions ensures that the cost has stopped improving and that the corrections are small because the trajectory is near-optimal, not because a large $\mu$ shortened the steps.
+Two quantities are monitored to check for convergence: the objective reduction $\Delta J=J-J^{new}$ and the size of the control correction $\max_k|k_k|$ (the feedforward part of $\delta u^*$). After an accepted step, the iteration stops when $\Delta J<10^{-6}\max(1,|J|)$, $\max_k|k_k|<10^{-3}$ and the regularization is negligible ($\mu\le10^{-6}$). Requiring all three conditions ensures that the cost has stopped improving and that the corrections are small because the local update is small, not because a large $\mu$ shortened the steps.
 
-The entire process is summarized in Algorithm~\ref{alg:ddp}.
+If line search finds no strictly lower cost, a correction below the same threshold with negligible regularization also terminates the run; this treats an unreducible objective as zero improvement. The entire process is summarized in Algorithm~\ref{alg:ddp}.
 
-%Requiring all three conditions ensures that the iteration has converged, and has not just taken a very small step because of a small line-search step size $\alpha$ or a large $\mu$.
-%is the entire state/control sequence ($\bar x\in\mathbb R^{301\times4}$, $\bar u\in\mathbb R^{300\times1}$), and it is replaced only when the new rollout has a lower objective.
 \begin{algorithm}[h]
 \caption{DDP / iLQR (one run)}
 \label{alg:ddp}
@@ -232,70 +211,51 @@ The entire process is summarized in Algorithm~\ref{alg:ddp}.
   \State Compute $F_x,F_u$ (iLQR) or also $F_{xx},F_{uu},F_{ux}$ (DDP) along $(\bar x,\bar u)$ with JAX autodiff.
   \State \textbf{Backward pass} $k=N-1,\dots,0$: form $H_x,H_u,H_{xx},H_{ux},H_{uu}$ from~\eqref{eq:H}; if $(H_{uu}+\mu I)\not\succ0$ raise $\mu$ and restart; compute $k_k,K_k$~\eqref{eq:gains}; update $V_x,V_{xx}$.
   \State \textbf{Forward pass} for $\alpha=1,\tfrac12,\tfrac14,\dots$: rollout~\eqref{eq:forward}, accept the first $\alpha$ with $J^{new}<J$.
-  \State If accepted: $(\bar x,\bar u,J)\gets(x^{new},u^{new},J^{new})$ and decrease $\mu$; else increase $\mu$ and repeat from the backward pass (same nominal).
-\Until{$\Delta J<10^{-6}\max(1,|J|)$ \textbf{and} $\max_k|k_k|<10^{-3}$ \textbf{and} $\mu<10^{-6}$, or $\mu>10^{10}$ (failure), or , max iterations reached (600)}
+  \State If accepted: update $(\bar x,\bar u,J)$ and decrease $\mu$. If rejected and the correction and regularization are small, stop; otherwise increase $\mu$ and retry.
+\Until{$\Delta J<10^{-6}\max(1,|J|)$ \textbf{and} $\max_k|k_k|<10^{-3}$ \textbf{and} $\mu\le10^{-6}$, or $\mu>10^{10}$ (failure), or max iterations reached (600)}
 \end{algorithmic}
 \end{algorithm}
 
-%\paragraph{Regularization and line search.}
-%In the case where $H_{uu}$ is not positive definite (for DDP the term $V'_x\!\cdot\!F_{uu}$ can have either sign), $\delta u^*$ is not a minimizer. Therefore regularization is required by adding $\mu I$ to $H_{uu}$. The regularization $\mu$ is raised by a factor that doubles at every failure,
-%\begin{equation}
-%\mu\gets\mu\,\delta\mu,\quad \delta\mu\gets\max(2\delta\mu,2)
-%\label{eq:regularization}
-%\end{equation}
-%when $H_{uu}+\mu I$ is not positive definite or when no $\alpha$ gives a sufficient decrease and is lowered after every accepted step.The line search protects against the fact that the quadratic model is valid only near the nominal trajectory.
 
-%\paragraph{Convergence.}
-%Two quantities are monitored: the objective reduction $\Delta J$ and the size of the control correction $\max_k|k_k|$ (the feedforward part of $\delta u^*$).
-%Stopping only when both are small avoids declaring convergence on a step that was merely shortened by the line search.
 
 \subsubsection{Implementation}
-%All code is in the accompanying notebook \texttt{Acrobot\_DDP.ipynb}.
-%$F_x,F_u$ come from \texttt{jax.jacfwd}; $F_{xx},F_{uu},F_{ux}$ from nested \texttt{jacfwd}; \texttt{vmap} evaluates them over the 300 steps and \texttt{lax.scan(reverse=True)} implements the backward recursion;
-%the whole backward pass and the forward pass are jit-compiled. iLQR runs the same code with the contraction terms switched off \emph{and without computing the second derivatives}, so the comparison of computation time is fair.
-%Randomness exists only in the initial control sequences (seed 0 unless stated).
 
-%The derivative code was verified in three ways (Section~\ref{sec:derchecks}).
 
 \paragraph{Choice of horizon and cost weights}
-A systematic sweep around the baseline ($T=6$~s ($N=300$, $\Delta t=0.02$~s, $Q=\mathrm{diag}(1,1,0.1,0.1)$, $r=0.01$ and $Q_N=\mathrm{diag}(10^3,10^3,10^2,10^2)$) is performed to choose the horizon ($T$) and the weights ($Q, Q_N, r$).To test these choices, one parameter was varied at a time while the others stayed at their baseline values, and DDP was run from the same initial guess (the energy-pumping sequence) for every case:
+To choose the horizon and cost weights, we vary one parameter at a time around the baseline $T=6$~s, $N=300$, $\Delta t=0.02$~s, $Q=\mathrm{diag}(1,1,0.1,0.1)$, $r=0.01$ and $Q_N=\mathrm{diag}(10^3,10^3,10^2,10^2)$. Each DDP run uses the same sign-based pump initialization for the selected horizon, varying:
 \begin{itemize}
 \item the control weight $r\in\{10^{-3},10^{-2},10^{-1},1\}$;
 \item the terminal weight, $Q_N$ scaled by $\{0.1,1,10\}$;
 \item the running state weight: the velocity weights $\in\{0,0.1,1\}$ and the weight on $q_2$ $\in\{0.1,1,10\}$;
-\item the horizon $T\in\{3,4,6,8\}$~s (with $N=T/\Delta t$).
+\item the horizon $T\in\{2,4,6,8\}$~s (with $N=T/\Delta t$).
 \end{itemize}
-%Since the cost has a different scale and meaning for each set of weights, the objective $J$ was \emph{not} used to compare runs. Instead 
-Each run was judged by: whether the optimizer converged, the terminal error $\|x_N-x_{goal}\|$, the peak torque, the number of iterations, and whether the swing-up satisfies the success criterion. The selection rule was: (i)~keep only runs that converge and achieve a swing-up; (ii)~among them, keep those with a small terminal error; (iii)~choose the one with the lowest peak torque, using the iteration count to break ties. Because the sweep changes one parameter at a time, the chosen combination was then run once to confirm that it still converges and swings up. 
-%Runs that failed to converge, or that did not swing up, are kept in the results as documented unsuccessful attempts.
+The sweep records solver status, terminal error, peak torque, iterations and an arrival time $t_s$, where $t_s$ is the first sampled time after which both angle errors stay below 0.1~rad until the horizon ends. It measures arrival near the upright orientation using angle offsets only, without checking velocity or a minimum dwell time. These quantities guide the choice of weights; full swing-up and stabilization success are checked separately for the selected controller in the execution experiments. Changing the cost weights changes the objective being minimized, so raw cost values are not directly comparable across different parameter settings. Thus, weights are selected based on the aforementioned recorded physical metrics rather than comparing objectives across different parameter settings.
 
 \paragraph{Initial guesses and the DDP--iLQR comparison}
-DDP and iLQR are non-convex optimization methods, so the solution can depend on the initial control sequence. Both methods were therefore run from several initial guesses, each with 300 samples:
+The optimization problem is non-convex, so the solution can depend heavily (and non-trivially) on the initial control sequence. Both methods were therefore run from several initial guesses, each with 300 control samples:
 \begin{itemize}
 \item \emph{zeros}: $u_k=0$;
 \item \emph{random}: Gaussian noise with standard deviation $0.1$~N\,m (seed 0);
-\item \emph{random\_large}: the same noise with standard deviation $3$~N\,m (seed 0), which starts farthest from the goal;
+\item \emph{random\_large}: the same noise with standard deviation $3$~N\,m (seed 0), which has the largest random torque amplitude;
 \item \emph{sine}: $u_k=3\sin(2\pi\,0.6\,t_k)$~N\,m;
-\item \emph{pump}: $u_k=3\,\mathrm{sign}(\dot q_1)$~N\,m, generated by simulating the system from $x_0$ with a small initial velocity $\dot q_1=0.05$~rad/s, so that the torque always acts in the direction of the motion and pumps energy into the swing.
+\item \emph{pump}: $u_k=3\,\mathrm{sign}(\dot q_1)$~N\,m, generated by simulating the system from $x_0$ with a small initial velocity $\dot q_1=0.05$~rad/s, as a heuristic initial guess. It does not guarantee increasing energy as actuator power is $u\dot q_2$, not $u\dot q_1$.
 \end{itemize}
-The kicked state is used only to generate the pump sequence; every optimization starts from $x_0=[0,0,0,0]^\top$.
+The perturbed state is used only to generate the pump sequence. Every optimization starts from $x_0=[0,0,0,0]^\top$.
 
-For each guess, DDP and iLQR were run with identical dynamics, cost, weights, initial guess and stopping tolerances ($\max_k|k_k|<10^{-3}$, $\Delta J<10^{-6}\max(1,|J|)$, at most 600 iterations). The only difference is that iLQR omits the second-derivative terms of the dynamics \emph{and does not compute them}, so the computation times are comparable. For every run we recorded the initial and final cost, the number of iterations, the computation time, the terminal error (with $q_1$ wrapped to $[-\pi,\pi]$) and the peak torque. 
-%[OPTIONAL: Computation times include JIT compilation.] The convergence histories (cost gap, $\max_k|k_k|$, $\mu$ and $\alpha$ per iteration) were stored for the convergence plots.
+For each guess, DDP and iLQR were run with identical dynamics, cost, weights, initial guess and stopping tolerances ($\max_k|k_k|<10^{-3}$, $\Delta J<10^{-6}\max(1,|J|)$, at most 600 iterations). The only difference is that iLQR omits the second-derivative terms of the dynamics \emph{and does not compute them}, so the two methods use the same experimental conditions. Timings include compilation of functions defined inside each solve, so they represent implementation-dependent total solve times rather than isolated execution benchmarks. For every run we recorded the initial and final cost, the number of iterations, the computation time, the terminal error (with $q_1$ wrapped to $[-\pi,\pi]$) and the peak torque. Terminal error norms combine angle and velocity components without normalization.
 
 \paragraph{Success criterion}
 \label{sec:success}
-A swing-up is considered successful if the optimizer converged and the arm gets near the goal within 0.1 rad ( $|q_1-\pi|<0.1$~rad and $|q_2|<0.1$~rad) and stays there until the end. This means there should be a time swing-up time ($t_s$) such that, for all later times up to the end of the horizon, $q_1$ and $q_2$ remain within 0.1 rad from their goal values. If no such time exists the run is unsuccessful,as a small final cost alone is not accepted as evidence of success.
+A successful swing-up requires both angle errors to stay below 0.1~rad and both angular velocities below 0.5~rad/s throughout the last 0.5~s of the maneuver. Stabilization succeeds if the same bounds hold throughout the following 5~s under local LQR control. The first angle error is wrapped to $[-\pi,\pi)$, while the relative angle error is not wrapped. These physical tests are separate from the solver's convergence status.
 
-%%%%%%%%%%%%%%%%% LQR stabilizer for the upright pose %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{LQR stabilizer for the upright pose}
 The finite-horizon gains $K_k$ are only meaningful along the plan, so after $t=T$ a time-invariant LQR designed on the linearization of $F$ at $(x_{goal},0)$ is used:
 $u=-K_{lqr}(x-x_{goal})$ with $K_{lqr}=(R+B_d^\top PB_d)^{-1}B_d^\top PA_d$ and $P$ the solution of the discrete algebraic Riccati equation for $Q_{lqr}=\mathrm{diag}(10,10,1,1)$, $R=1$; $q_1-\pi$ is wrapped to $[-\pi,\pi]$.
 
 \subsubsection{Evaluation protocol}
 \begin{itemize}\setlength\itemsep{0pt}
-\item \textbf{Discrete model:} simulate with $F$ itself, with $u_k=\bar u_k$ (open loop) and $u_k=\bar u_k-K_k(x_k-\bar x_k)$ (feedback).
-\item \textbf{Continuous model:} integrate $f$ with 10 RK4 sub-steps per control interval (2~ms) with the torque held constant between samples; a 50-sub-step run is used to check that this reference is converged.
-\item \textbf{Perturbations:} random initial-state offsets of norm $\rho$ and instantaneous velocity kicks during the maneuver.
+\item \textbf{Discrete model:} simulate with $F$ itself, with $u_k=\bar u_k$ (open-loop) and $u_k=\bar u_k-K_k(x_k-\bar x_k)$ (feedback).
+\item \textbf{Continuous model:} integrate $f$ with 20 RK4 sub-steps per control interval (1~ms), with the torque held constant between samples.
+\item \textbf{Perturbations:} random initial-state offsets of norm $\rho$, plus a velocity-kick grid with magnitudes $0.05$ and $0.2$~rad/s, times $2$ and $4$~s, and directions $\pm[1,-1]^\top/\sqrt{2}$. Each of the eight kick cases is paired across open-loop and feedback execution policies.
 \item \textbf{Hold test:} hand over to the LQR at $t=T$ and simulate 5~s more.
 \end{itemize}

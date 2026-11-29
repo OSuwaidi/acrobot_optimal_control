@@ -5,6 +5,7 @@
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,bm}
 \usepackage{graphicx}
+\usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{caption}
 \usepackage{subcaption}
@@ -16,23 +17,23 @@
 \usepackage{cleveref}
 \usepackage{cite}
 \captionsetup{font=small,labelfont=bf}
-\graphicspath{{../figures/}}
+\graphicspath{{../visual_outputs/}{./}}
 \setlength{\parskip}{3pt}
 \renewcommand{\arraystretch}{1.1}
 
 \newcommand{\xg}{x_{goal}}
 
 \title{\textbf{Swing-up and Stabilization of the Acrobot\\ using Differential Dynamic Programming:\\ DDP versus iLQR}}
-\author{Omar Alsuwaidi, 1000xxxx and Yasmine Khattab, 100067769\\[2pt]
+\author{Omar Alsuwaidi, 100067942 and Yasmine Khattab, 100067769\\[2pt]
 \small Robotics Program, Khalifa University\\
 \small MEEN764 -- Optimal Control, Project 1}
-%%\date{\today}
+\date{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-This project aims to solve the problem of swing-up and stabilization of Acrobot, a two-link under-actuated planar arm. First, the Lagrangian dynamics of the Acrobot are derived and discretized using fourth order Runge-Kutta4 (RK4) method, then the swing-up from the hanging pose to the upright pose is solved as a finite-horizon optimal control problem with full second-order Differential Dynamic Programming (DDP). The DDP optimization approach is compared with  iterative Linear Quadratic Regulator (iLQR), by applying the same code with the second-derivative terms removed, while keeping identical dynamics, cost, initial guesses and stopping tolerances. The dynamic model is first verified by checking the equilibrium configurations and the conservation of mechanical energy in unforced simulation. 
+We study swing-up and stabilization of an acrobot, a two-link arm actuated only at the elbow. We derive its dynamics, verify the model, and use a finite-horizon optimal control formulation to find a six-second swing-up. Full differential dynamic programming (DDP) is compared with iterative linear quadratic regulation (iLQR) under the same dynamics, cost, initial guesses, and stopping criteria. We then evaluate open-loop and feedback execution with finer integration, initial-state offsets, and velocity kicks. A local LQR controller is used to assess upright stabilization for five seconds after the maneuver. DDP required fewer iterations, while iLQR was faster in our implementation. Feedback policy enabled successful and robust execution under finer integration and several disturbances compared to open-loop execution, although some larger perturbations still caused failure.
 
 \end{abstract}
 
@@ -42,6 +43,8 @@ This project aims to solve the problem of swing-up and stabilization of Acrobot,
 \input{methods}
 %\input{methods}
 \input{results}
-%\input{sec_conclusion}
+\FloatBarrier
+\input{conclusion}
+\input{execution}
 
 \end{document}

@@ -1,6 +1,6 @@
 \section{Results}
 \subsection{Dynamic Model Verification}
-The dynamic model was checked by verifying the equilibrium configurations and approximate conservation of mechanical energy in an unforced simulation. Two equilibrium configurations; down and upright positions, in addition to a generic state ($q_1 = 1 rad$) were studied with unforced simulation $u=0$, and the joints' velocities and accelerations are shown in Table~\ref{tab:equilibrium}. The results confirm that the model has the expected  equilibria. At the down and upright poses all four components of $\dot{x}=f(x,0)$ are almost zero, which confirms that with zero torque, neither pose produces any acceleration, so both are equilibria of the model. While at the generic state $q_1=1$ rad the velocities are zero but the accelerations are large ($\ddot q_1=-10.6$, $\ddot q_2=14.2$~rad/s$^2$), so the arm falls because the gravity gives a non-zero torque.
+The model was checked using equilibrium tests and approximate conservation of mechanical energy during unforced motion. The equilibrium tests were conducted at the hanging and upright configurations, and a displaced state with $q_1=1$~rad. Table~\ref{tab:equilibrium} lists the resulting velocities and accelerations with zero input. At both equilibria, all components of $\dot x=f(x,0)$ are zero up to numerical precision. At the displaced state, gravity produces nonzero accelerations, so the arm begins to move even though its initial velocity is zero.
 
 \begin{table}[h]
 \centering
@@ -17,140 +17,148 @@ $q_1 = 1$ rad        & $0$ & $0$ & $-10.613$ & $14.151$ & $17.689$ \\
 \end{tabular}
 \end{table}
 
-For the mechanical energy conservation check, the unforced system ($u=0$) was
-simulated for 10~s from $x_0=[1,\,0.5,\,0,\,0]^\top$ with $\Delta t = 0.02$~s and $\Delta t = 0.01$~s. This check confirms that without friction or actuation, the total mechanical energy must be conserved. Simulation results showed that the maximum energy variation ($E_{max}- E_{min}$) was only $1.98\times10^{-3}$~J and $9.03\times10^{-5}$~J over the run for $\Delta t = 0.02$~s and $\Delta t = 0.01$~s, respectively, which is \ 0.024\,\%  and 0.0011\% of $|E_0| = 8.298$~J. The reduction in energy drift with smoother step sizes shows that this small variation comes from the integration error of RK4, not from the model, and it confirms that the Euler--Lagrange dynamics, the mass matrix, and the gravity terms are consistent with the energy expression. Fig.~\ref{fig:model_checks} shows the unforced response from $x_0=[1,\,0.5,\,0,\,0]^\top$ for 10~s. Both joint angles oscillate irregularly without any decay in amplitude, as expected for a frictionless nonlinear double pendulum. The total energy stays constant to within $2\times10^{-3}$~J and $6\times10^{-5}$~J for $\Delta t = 0.02$~s and $\Delta t = 0.01$~s respectively.
-% Discussion: The deviation is not a smooth drift but a small staircase of downward steps, which we attribute to the RK4 truncation error accumulating in short intervals of fast motion. It is a numerical effect of the integrator and the step size, not a modelling error, so the dynamics and the energy expression are consistent.
-
-\begin{figure}[h]
-\centering\includegraphics[width=\linewidth]{unforced simulation model checks.png}
-\caption{Dynamic model checks during unforced simulation. a) The Acrobot's joints' angles from arbitrary start position through 10~s of unforced simulation. b) Energy drift during 10~s of unforced simulation with $\Delta t = 0.02s$. b) Energy drift during 10~s of unforced simulation with $\Delta t = 0.01s$.}\label{fig:model_checks}
+For the energy check, the unforced system was simulated for 10~s from $[1,0.5,0,0]^\top$. The energy variation $E_{max}-E_{min}$ was 0.00198~J with $\Delta t=0.02$~s and 9.03e-05~J with $\Delta t=0.01$~s. The smaller integration step reduces this variation, as expected from RK4 integration error. This supports consistency between the dynamics and the mechanical energy expression.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.95\linewidth]{fig_model_verification.png}
+\includegraphics[width=.55\linewidth]{fig_model_verification_fine.png}
+\caption{Unforced motion from $[1,0.5,0,0]^\top$ over 10~s. The upper left panel shows the two joint angles. The upper right and lower panels show the change in mechanical energy using RK4 steps of 0.02~s and 0.01~s, respectively.}
 \end{figure}
 
-\subsection{Horizon and Weights Justification}
+\subsection{Horizon and weights justification}
+Table~\ref{tab:sweep} summarizes a one-at-a-time sweep, where in each row, only the listed parameter is changed from the baseline: $T=6$~s, $Q=\mathrm{diag}(1,1,0.1,0.1)$, $r=0.01$, and $Q_N=\mathrm{diag}(1000,1000,100,100)$. Each run starts from the pump torque guess. The arrival time $t_s$ measures when both angles enter and remain within the upright tolerance, as defined in the sweep protocol. The stricter execution tests also require small velocities and a sustained hold. The sweep varies the weight on $q_2$ while holding the weight on $q_1$ at 1 rather than exploring every possible combination of weights.
+\begin{table}[htbp]\centering\scriptsize
+\caption{Sensitivity to the horizon and cost weights. Each row changes one setting while the others remain at their baseline values. Objectives under different weights or horizons describe different problems and should not be compared on their numerical values alone.}\label{tab:sweep}
+\begin{tabular}{llrrrrrl}\toprule
+Parameter & Value & $J$ & Iter. & Terminal error & Peak torque & $t_s$ [s] & Status\\\midrule
+r & 0.001 & 28.34 & 417 & 0.0007053 & 31.03 & 4.8 & converged\\
+r & 0.01 & 29.02 & 311 & 0.0009083 & 20.25 & 4.88 & converged\\
+r & 0.1 & 32.62 & 189 & 0.002248 & 11.78 & 5 & converged\\
+r & 1.0 & 44.42 & 284 & 0.00521 & 8.312 & 4.62 & converged\\
+QN scale & 0.1 & 29.02 & 384 & 0.001126 & 20.25 & 4.88 & converged\\
+QN scale & 1.0 & 29.02 & 311 & 0.0009083 & 20.25 & 4.88 & converged\\
+QN scale & 10.0 & 29.02 & 355 & 0.000242 & 20.25 & 4.9 & converged\\
+Q velocity weight & 0.0 & 22.63 & 437 & 0.000839 & 28.25 & 3.96 & converged\\
+Q velocity weight & 0.1 & 29.02 & 311 & 0.0009083 & 20.25 & 4.88 & converged\\
+Q velocity weight & 1.0 & 186.3 & 600 & 0.6464 & 17.41 & -- & max\_iters\\
+$Q_{22}$ ($q_2$ weight) & 0.1 & 15.85 & 447 & 0.0006191 & 20.65 & 4.32 & converged\\
+$Q_{22}$ ($q_2$ weight) & 1.0 & 29.02 & 311 & 0.0009083 & 20.25 & 4.88 & converged\\
+$Q_{22}$ ($q_2$ weight) & 10.0 & 63.73 & 338 & 0.01056 & 24.03 & 4.78 & converged\\
+T [s] & 2.0 & 34.16 & 121 & 0.251 & 88.81 & 2 & converged\\
+T [s] & 4.0 & 21.79 & 372 & 0.0003317 & 20.56 & 3.06 & converged\\
+T [s] & 6.0 & 29.02 & 311 & 0.0009083 & 20.25 & 4.88 & converged\\
+T [s] & 8.0 & 28.63 & 259 & 3.542e-05 & 20.28 & 5.08 & converged\\
+\bottomrule\end{tabular}\end{table}
+As seen in Table~\ref{tab:sweep}, increasing the torque weight reduces peak torque while increasing terminal error. We select $r=0.1$ because it reduces peak torque from 20.25 to 11.78~N\,m relative to the $r=0.01$ baseline while retaining a small terminal error of about $0.00225$. A stronger running velocity penalty of 1 reaches the iteration limit with a large terminal error of 0.646. Scaling the terminal weight changes the final error, while a larger $q_2$ weight increases both error and peak torque in these runs.
 
-\label{sec:weights-results}
-Table~\ref{tab:sweep} summarizes the sweep run results that was used to select and justify the used values of horizon and weights.
-%described in Section~\ref{sec:weights-method}.
-
-\paragraph{Control weight $r$.} Increasing $r$ lowers the peak torque from 31.0 to 20.3, 11.8 and 9.6~N\,m for $r=10^{-3},10^{-2},10^{-1},1$, at the cost of a larger terminal error ($7.1\times10^{-4}$ to $1.5\times10^{-2}$) and a later swing-up ($t_s=4.80$ to 5.14~s). All four runs converged. %For $r=1$ the terminal error is about $0.015$, which is close to the capture region of the local LQR controller (Section~\ref{sec:lqr}), so this value risks the stabilization phase.
-
-\paragraph{Terminal weight $Q_N$.} Scaling $Q_N$ by 0.1 to 10 leaves the cost (29.02), the peak torque (20.25~N\,m) and the swing-up time practically unchanged. Only the terminal error changes ($1.1\times10^{-3}$, $9.1\times10^{-4}$, $2.4\times10^{-4}$). The terminal penalty therefore only needs to be large enough to make the final error small.
-
-\paragraph{Running state weight $Q$.} %Scaling $Q$ by 0.1 reproduces the $r=0.1$ result (the cost is exactly ten times smaller and the peak torque is the same), so only the ratio $r/Q$ matters at this scale; scaling $Q$ by 10 did not converge within 600 iterations.
-With zero velocity weight,  the swing-up is fastest ($t_s=3.96$~s) but requires the highest torque (28.3~N\,m), and with weight equal to one, the optimizer did not converge and the arm did not reach the target (terminal error = 0.65, no swing-up time). The weight on $q_2$ has a smaller effect: 0.1 slightly improves the terminal error and swing-up time, and 10 increases the error ($1.1\times10^{-2}$) and the torque (24.0~N\,m).
-
-\paragraph{Horizon $T$.} For $T=2$~s the optimizer meets its stopping criterion (after 120 iterations) but the arm does not reach the target as the terminal error is large ($0.25$), the peak torque is very high (88.8~N\,m), and the arm is within the angle tolerance only at the last time step ($t_s=T$), so the swing-up criterion is not satisfied. A horizon of 2~s is therefore too short for this torque cost, and the minimum feasible horizon lies above it. For $T=4$~s the swing-up is achieved with a small terminal error ($3.3\times10^{-4}$) and lower peak torque (20.56~N\,m). For $T=8$~s it did not converge within 600 iterations, so its lower peak torque (14.9~N\,m) is not a valid result.
-
-\paragraph{Unsuccessful cases.} Two settings were unsuccessful: a velocity weight of 1, and $T=8$~s. These runs stopped at the iteration limit (600 iterations) without meeting the stopping criterion, and the velocity-weight-1 run also failed the swing-up criterion (error 0.65). %They show that a large running state penalty or a long horizon makes the problem harder for the optimizer in our implementation. We did not test whether a larger iteration limit would let them converge.
-
-\paragraph{Selected parameters.} The baseline values were used for the horizon, terminal and running state weights ($T=6$~s, $Q=\mathrm{diag}(1,1,0.1,0.1)$ and $Q_N=\mathrm{diag}(10^3,10^3,10^2,10^2)$). While for the control weight, $r=[0.1 ]$ was chosen to reduce the peak torque at a small cost in accuracy. This value gives the lowest peak torque (11.8~N\,m) among the runs that converge with a terminal error below $5\times10^{-3}$.
-%The parameters were selected from a one-at-a-time sensitivity study around the baseline (Table~\ref{tab:sweep1}). The control weight was increased to $r=0.1$ because it reduces the peak torque from 20.3 to 11.8~N\,m at the cost of a small increase of the terminal error ($9.1\times10^{-4}$ to $2.3\times10^{-3}$). The other parameters were kept at their baseline values: the horizon $T=6$~s follows the project statement and converges with margin, $Q_N$ has almost no influence on the solution, and a large velocity weight prevents the swing-up. The final design was then validated by the DDP and iLQR runs of Section~\ref{sec:compare}, which reach the target from all five initial guesses. We did not search for the best combination of weights; other choices may reduce the torque or the error further.
-%combined run: the combination was checked with one run, which converged in ... iterations with terminal error ... and peak torque ... N\,m.]
-
-\begin{table}[h]
-\centering
-\small
-\caption{Sensitivity of DDP to the horizon and cost weights (one parameter varied at a time, energy-pumping initial guess). The baseline is $T=6$~s, $Q=\mathrm{diag}(1,1,0.1,0.1)$, $r=0.01$, $Q_N=\mathrm{diag}(10^3,10^3,10^2,10^2)$. $J$ is not comparable between rows with different weights.}
-\label{tab:sweep}
-\begin{tabular}{llrrrrrl}
-\hline
-Parameter & Value & $J$ & Iter. & $\|x_N-x_{goal}\|$ & Peak $|u|$ [N\,m] & $t_s$ [s] & Status \\
-\hline
-$r$            & $10^{-3}$ & 28.34 & 442 & $7.05\times10^{-4}$ & 31.03 & 4.80 & converged \\
-               & $10^{-2}$ (base) & 29.02 & 308 & $9.08\times10^{-4}$ & 20.25 & 4.88 & converged \\
-               & $10^{-1}$ & 32.62 & 185 & $2.25\times10^{-3}$ & 11.78 & 5.00 & converged \\
-               & $1$       & 48.05 & 215 & $1.47\times10^{-2}$ & 9.55 & 5.14 & converged \\
-\hline
-$Q_N$ scale    & 0.1 & 29.02 & 409 & $1.13\times10^{-3}$ & 20.25 & 4.88 & converged \\
-               & 1 (base) & 29.02 & 308 & $9.08\times10^{-4}$ & 20.25 & 4.88 & converged \\
-               & 10  & 29.02 & 353 & $2.42\times10^{-4}$ & 20.25 & 4.90 & converged \\
-\hline
-$Q$ velocity   & 0   & 22.63 & 431 & $8.39\times10^{-4}$ & 28.25 & 3.96 & converged \\
-weight         & 0.1 (base) & 29.02 & 308 & $9.08\times10^{-4}$ & 20.25 & 4.88 & converged \\
-               & 1   & 186.3 & 600 & $6.46\times10^{-1}$ & 17.41 & --   & max.\ iterations \\
-\hline
-$Q$ weight on $q_2$ & 0.1 & 15.85 & 445 & $6.19\times10^{-4}$ & 20.65 & 4.32 & converged \\
-               & 1 (base) & 29.02 & 308 & $9.08\times10^{-4}$ & 20.25 & 4.88 & converged \\
-               & 10  & 63.73 & 303 & $1.06\times10^{-2}$ & 24.03 & 4.78 & converged \\
-\hline
-$T$ [s]        & 2   & 34.16 & 120 & $25.1\times10^{-2}$ & 88.8 & 2.00 & converged \\
-               & 4   & 21.79 & 326 & $3.32\times10^{-4}$ & 20.56 & 3.06 & converged \\
-               & 6 (base) & 29.02 & 308 & $9.08\times10^{-4}$ & 20.25 & 4.88 & converged \\
-               & 8   & 36.17 & 600 & $1.77\times10^{-3}$ & 14.86 & 6.50 & max.\ iterations \\
-\hline
-\end{tabular}
-\end{table}
-
+The two-second run meets the solver's stopping conditions but leaves a terminal error of 0.251 and requires an aggressive 88.8~N\,m peak torque. The four- and eight-second runs converge with small terminal errors. We retain the (suggested) six-second baseline horizon because it produces a successful trajectory with the selected torque weight. These practical choices produced a low-error swing-up with reduced peak torque among the evaluated settings; the selected controller was assessed in the execution tests below.
 \subsection{DDP versus iLQR}
+Tables~\ref{tab:compare_base} and~\ref{tab:compare_final} compare DDP and iLQR at the baseline and selected torque weights, $r=0.01$ and $r=0.1$, respectively. Figure~\ref{fig:convergence} shows their convergence rates from zero and large random initial torque sequences.
+\begin{table}[htbp]\centering\scriptsize
+\caption{DDP and iLQR from identical initial guesses, $r=0.01$. Times include compilation within each solve.}\label{tab:compare_base}
+\begin{tabular}{llrrrrrl}\toprule
+Guess & Method & $J$ & Iter. & Time [s] & Terminal error & Peak torque & Status\\\midrule
+zeros & DDP & 29.02 & 262 & 2.688 & 0.0009083 & 20.25 & converged\\
+zeros & iLQR & 29.02 & 560 & 1.375 & 0.0009086 & 20.25 & converged\\
+random & DDP & 29.02 & 392 & 3.739 & 0.0009083 & 20.25 & converged\\
+random & iLQR & 29.02 & 546 & 1.354 & 0.0009087 & 20.25 & converged\\
+random\_large & DDP & 28.63 & 370 & 3.495 & 0.006066 & 20.33 & converged\\
+random\_large & iLQR & 29.02 & 558 & 1.381 & 0.0009086 & 20.25 & converged\\
+sine & DDP & 29.02 & 325 & 3.208 & 0.0009083 & 20.25 & converged\\
+sine & iLQR & 29.02 & 561 & 1.413 & 0.0009086 & 20.25 & converged\\
+pump & DDP & 29.02 & 311 & 3.105 & 0.0009083 & 20.25 & converged\\
+pump & iLQR & 29.02 & 540 & 1.354 & 0.0009087 & 20.25 & converged\\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[htbp]\centering\scriptsize
+\caption{DDP and iLQR from identical initial guesses, $r=0.1$. Times include compilation within each solve.}\label{tab:compare_final}
+\begin{tabular}{llrrrrrl}\toprule
+Guess & Method & $J$ & Iter. & Time [s] & Terminal error & Peak torque & Status\\\midrule
+zeros & DDP & 32.62 & 176 & 1.868 & 0.002248 & 11.78 & converged\\
+zeros & iLQR & 32.62 & 519 & 1.139 & 0.002252 & 11.78 & converged\\
+random & DDP & 32.62 & 289 & 2.894 & 0.002248 & 11.78 & converged\\
+random & iLQR & 32.62 & 511 & 1.139 & 0.002252 & 11.78 & converged\\
+random\_large & DDP & 28.46 & 453 & 4.369 & 0.0005587 & 13.21 & converged\\
+random\_large & iLQR & 32.62 & 514 & 1.124 & 0.002252 & 11.78 & converged\\
+sine & DDP & 32.62 & 262 & 2.651 & 0.002248 & 11.78 & converged\\
+sine & iLQR & 32.62 & 515 & 1.134 & 0.002252 & 11.78 & converged\\
+pump & DDP & 32.62 & 189 & 2.022 & 0.002248 & 11.78 & converged\\
+pump & iLQR & 32.62 & 515 & 1.145 & 0.002252 & 11.78 & converged\\
+\bottomrule\end{tabular}\end{table}
+Across both tables, DDP requires fewer iterations than iLQR from every initial guess, but its additional dynamics derivatives make each iteration more expensive. In these runs, iLQR is faster in total wall-clock time, including compilation within each solve. From four of the five guesses, the methods reach nearly identical objectives. With the large random guess at $r=0.1$ however, DDP reaches $J=28.46$ and iLQR reaches $J=32.62$, showing that initialization and the method can lead to different trajectories. While additional second-order DDP terms improved convergence in iteration count and sometimes led to a better objective, they did not provide a runtime advantage in our implementation.
 
-DDP and iLQR were compared using five different initial guesses, once with baseline parameters and once with increasing the control weight $r$ to 0.1. Tables ~\ref{tab:compare_baseline} and ~\ref{tab:compare} show the initial costs, final costs, number of iterations, computation time, terminal state error and peak torque for each run.
+For the two evaluated guesses shown in Figure~\ref{fig:convergence}, iLQR reduces the objective more quickly in the early phase. DDP, however, satisfies the stopping criteria in fewer iterations overall as it approaches the solution. Each curve is measured relative to its own final cost, and the final objectives differ for the large random guess.
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{fig_convergence.png}
+\caption{Convergence rates of DDP and iLQR at $r=0.1$, starting from zero (solid lines) and large random (dashed lines) torque guesses. \textbf{Left:} the objective gap relative to each run's own final cost. \textbf{Right:} the largest feedforward control correction and its stopping threshold.}\label{fig:convergence}\end{figure}
 
-\begin{table}[h]
-\centering
-\caption{DDP vs iLQR from different initial guesses (baseline: $T=6$~s, $Q=\mathrm{diag}(1,1,0.1,0.1)$, $r=0.01$, $Q_N=\mathrm{diag}(10^3,10^3,10^2,10^2)$).}
-\label{tab:compare_baseline}
-\begin{tabular}{llrrrrrr}
-\hline
-Guess & Method & $J_{init}$ & $J$ & Iter. & Time [s] & $\|x_N-x_{goal}\|$ & Peak $|u|$ [N\,m] \\
-\hline
-zeros         & DDP  & 4964.41 & 29.0198 & 254 & 3.06 & $9.08\times10^{-4}$ & 20.25 \\
-zeros         & iLQR & 4964.41 & 29.0198 & 560 & 2.23 & $9.09\times10^{-4}$ & 20.25 \\
-random        & DDP  & 4941.61 & 29.0198 & 400 & 4.23 & $9.08\times10^{-4}$ & 20.25 \\
-random        & iLQR & 4941.61 & 29.0198 & 546 & 2.17 & $9.09\times10^{-4}$ & 20.25 \\
-random\_large & DDP  & 6980.10 & \textbf{28.6345} & 377 & 4.01 & $6.07\times10^{-3}$ & 20.33 \\
-random\_large & iLQR & 6980.10 & 29.0198 & 558 & 2.18 & $9.09\times10^{-4}$ & 20.25 \\
-sine          & DDP  & 5368.17 & 29.0198 & 341 & 3.75 & $9.08\times10^{-4}$ & 20.25 \\
-sine          & iLQR & 5368.17 & 29.0198 & 561 & 2.28 & $9.09\times10^{-4}$ & 20.25 \\
-pump          & DDP  & 4932.11 & 29.0198 & 308 & 3.34 & $9.08\times10^{-4}$ & 20.25 \\
-pump          & iLQR & 4932.11 & 29.0198 & 540 & 2.13 & $9.09\times10^{-4}$ & 20.25 \\
-\hline
-\end{tabular}
-\end{table}
+\subsection{Open-loop versus feedback execution}
+We compare open-loop replay of the optimized torque sequence with feedback policy tracking of the same trajectory. The selected controller is the zero-initialized DDP solution at $r=0.1$, and its gains are recomputed around the final nominal trajectory. After the six-second maneuver, both cases use the same local LQR controller. Table~\ref{tab:nominal} compares their outcomes and Figure~\ref{fig:nominal} shows their histories with finer integration.
+\begin{table}[htbp]\centering\small
+\caption{Nominal execution on the planning model and with finer integration, followed by the same five-second LQR hold.}\label{tab:nominal}
+\begin{tabular}{llrll}\toprule
+Integration & Maneuver control & Terminal error & Swing-up & Hold\\\midrule
+discrete & open-loop & 0.002248 & pass & pass\\
+discrete & feedback & 0.002248 & pass & pass\\
+continuous & open-loop & 19.45 & fail & fail\\
+continuous & feedback & 0.002249 & pass & pass\\
+\bottomrule\end{tabular}\end{table}
+On the optimizer's discrete model, both execution policies reproduce the nominal state and torque sequences from the same initial state, with zero nominal feedback correction. With finer integration however, small deviations compound and grow during open-loop execution and the maneuver fails. On the other hand, feedback keeps the state close to the plan thanks to its time-varying gains that correct for perturbations. Both simulations use the same physical parameters, so this comparison tests sensitivity to the integration resolution used to approximate the continuous dynamics.
+\begin{figure}[htbp]\centering\includegraphics[width=1.0\linewidth]{fig_exec_nominal.png}
+\caption{Nominal execution with finer integration. The first four panels show the joint angles and angular velocities, the fifth shows torque, and the last shows the state deviation from the plan. The dotted curves are the planned histories; open-loop and feedback execution on the planner's discrete model reproduce these histories and are omitted for clarity.}\label{fig:nominal}\end{figure}
 
-\begin{table}[h]
-\centering
-\caption{DDP vs iLQR from different initial guesses ($r=0.1$).}
-\label{tab:compare}
-\begin{tabular}{llrrrrrr}
-\hline
-Guess & Method & $J_{init}$ & $J$ & Iter. & Time [s] & $\|x_N-x_{goal}\|$ & Peak $|u|$ [N\,m] \\
-\hline
-zeros         & DDP  & 4964.41 & 32.6169 & 177 & 2.20 & $2.25\times10^{-3}$ & 11.78 \\
-zeros         & iLQR & 4964.41 & 32.6169 & 519 & 1.81 & $2.25\times10^{-3}$ & 11.78 \\
-random        & DDP  & 4941.62 & 32.6169 & 240 & 2.72 & $2.25\times10^{-3}$ & 11.78 \\
-random        & iLQR & 4941.62 & 32.6169 & 511 & 1.76 & $2.25\times10^{-3}$ & 11.78 \\
-random\_large & DDP  & 6982.62 & \textbf{28.4597} & 443 & 4.50 & $5.59\times10^{-4}$ & 13.21 \\
-random\_large & iLQR & 6982.62 & 32.6169 & 514 & 1.76 & $2.25\times10^{-3}$ & 11.78 \\
-sine          & DDP  & 5369.36 & 32.6169 & 279 & 3.17 & $2.25\times10^{-3}$ & 11.78 \\
-sine          & iLQR & 5369.36 & 32.6169 & 515 & 1.78 & $2.25\times10^{-3}$ & 11.78 \\
-pump          & DDP  & 4934.54 & 32.6169 & 185 & 2.30 & $2.25\times10^{-3}$ & 11.78 \\
-pump          & iLQR & 4934.54 & 32.6169 & 515 & 1.87 & $2.25\times10^{-3}$ & 11.78 \\
-\hline
-\end{tabular}
-\end{table}
+\subsection{Initial-state perturbations}
+We first perturb the initial state by $\delta x_0=\rho d$, where $d$ is a random unit vector. For each $\rho\in\{0.001,0.003,0.01\}$, we use 20 random directions (seeded) and apply the same offsets to both execution modes. The four-component norm combines angles in radians and velocities in rad/s without normalization. All trials use the same finer integration as the nominal tests (20 RK4 substeps per 0.02~s control interval) and the five-second hold.
 
-% 
-%%%%%%%%%%%%%%%%%%%%%%%%% What changed compared with r = 0.01
-Increasing the control weight from 0.01 to 0.1 reduced the peak torque from 20.25 to 11.78 N.m as intended after running the sweep, while the terminal error increased from $9.08\times10^{-4}$ to $2.25\times10^{-3}$, resulting in higher final cost (32.6169 instead of 20.0198). In both cases, DDP requires 14-66\% fewer iterations from the iLQR, but each DDP iteration costs more , therefore, iLQR is still faster (less computation time) in wall-clock time in every case, though the gap is smaller in the case of bigger $r$.
-%Peak torque: 20.25 → 11.78 N·m, as the sweep predicted. This is the whole point of the change.
-%Terminal error: 9.08e-4 → 2.25e-3 for the common solution (the cost of the lower torque). Now DDP and iLQR agree to three digits (2.25e-3 each).
-%Final J: 29.02 → 32.62 for 9 of the 10 runs. It is higher because r is larger. Don't compare it with the old table.
-%DDP iterations dropped: 254 to 177 (zeros), 400 → 240, 341 → 279, 308 → 185. iLQR dropped a little (540–561 → 511–519). The exception is random_large DDP, which went up (377 → 443).
-%Times: shorter for both methods; DDP about 2.2–4.5 s and iLQR about 1.8 s.
-%Initial costs: almost unchanged (zeros identical; the others changed by 1–3 units, because r changes the control cost of the initial guess).
+\begin{table}[htbp]\centering\scriptsize
+\caption{Initial-state perturbations, showing median terminal errors and success fractions over 20 trials at each size $\rho$.}\label{tab:initial}
+\begin{tabular}{lrrrr}\toprule
+Control & Size $\rho$ & Terminal error & Swing fraction & Hold fraction\\\midrule
+open-loop & 0.001 & 10.89 & 0 & 0\\
+feedback & 0.001 & 0.002258 & 1 & 1\\
+open-loop & 0.003 & 11.15 & 0 & 0\\
+feedback & 0.003 & 0.002312 & 1 & 1\\
+open-loop & 0.01 & 10.47 & 0 & 0\\
+feedback & 0.01 & 0.00259 & 0.75 & 0.75\\
+\bottomrule\end{tabular}\end{table}
 
-%DDP needs 14–66\% fewer iterations than iLQR (zeros 66\%, pump 64\%, random 53\%, sine 46\%, random_large 14\%). Each DDP iteration costs about 3.5× more (about 12 ms vs 3.5 ms for zeros), so iLQR is still faster in wall-clock time in every case, though the gap is smaller than before.
-%"Nine of ten runs converge to J = 32.62, one DDP run to 28.46."
+Table~\ref{tab:initial} shows that feedback passes both tests in all trials at the two smaller offsets and in 15 of 20 trials at the largest offset, whereas open-loop execution fails **all** these trials. Figure~\ref{fig:initial} shows the finite terminal errors for both policies at each perturbation size. At $\rho=0.01$, four feedback trials produce non-finite terminal states and are omitted from the figure, while a fifth failed trial has a finite error and remains visible (all five are counted as failures in the table).
 
-%\paragraph{Does retaining the second-order dynamics terms help?}
-%In our experiments the additional DDP terms reduce the number of iterations but do not reduce the computation time, and they do not give a better solution in general.
-%\emph{Iterations.} From every initial guess DDP converged in fewer iterations than iLQR: 177 vs 519 (zeros), 185 vs 515 (pump), 240 vs 511 (random), 279 vs 515 (sine) and 443 vs 514 (random\_large), i.e.\ 14--66\,\% fewer.
-%\emph{Computation time.} The benefit is outweighed by the cost of each iteration. A DDP iteration takes about 10--12~ms, against about 3.5~ms for iLQR, because it needs the second derivatives of the RK4 map (nested forward-mode autodiff) and the tensor contractions. As a result iLQR was faster in wall-clock time for all five guesses (about 1.8~s vs 2.2--4.5~s for DDP). These times include JIT compilation and depend on our implementation.
-%\emph{Solution quality.} From four of the five initial guesses DDP and iLQR converged to the same solution: the same objective $J=32.617$, terminal error $2.25\times10^{-3}$ and peak torque 11.78~N\,m. The exception is the large random guess, where DDP reached a different local minimum with a lower objective ($J=28.46$ vs 32.62), a smaller terminal error ($5.6\times10^{-4}$) but a higher peak torque (13.21 vs 11.78~N\,m), while iLQR from the same guess went to $J=32.62$. Since this occurred for a single guess and a single random seed, we cannot conclude that DDP systematically finds better minima; it shows that both methods can end in different local minima when the guess is far from the solution.
-%\emph{Conclusion.} For this problem, retaining the second-order terms gives faster convergence per iteration, but this does not pay off in computation time, and it does not improve the final objective, terminal error or peak torque, except in one run. iLQR is therefore the more efficient choice here, while DDP is attractive if the cost of the derivatives is small or if the number of iterations is what matters.
+\begin{figure}[htbp]\centering\includegraphics[width=.72\linewidth]{fig_perturbations.png}
+\caption{Terminal errors for the initial-state trials comparing open-loop against feedback execution modes. Each dot represents a trial with a finite terminal state, and the horizontal marks show the median of those finite errors.}\label{fig:initial}\end{figure}
 
 
-\begin{figure}[h]
-\centering\includegraphics[width=\linewidth]{convergence plots2.png}
-\caption{Convergence of DDP (solid) and iLQR (dashed) from the zero guess and from the large random guess. a) objective gap to the final cost. b) largest feedforward correction, with the stopping threshold $\varepsilon=10^{-3}$.} \label{fig:conv}
-\end{figure}
+\subsection{Velocity-kick grid}
+Next, we test each execution policy's robustness to mid-maneuver disturbance by applying an instantaneous change to both joint velocities at either 2 or 4~s to assess disturbance rejection. The kick has norm $m\in\{0.05,0.2\}$~rad/s and points along either $+d$ or $-d$, where $d=[1,-1]^\top/\sqrt{2}$. Thus $+d$ increases $\dot q_1$ and decreases $\dot q_2$, while $-d$ does the opposite. Each of the eight combinations is tested with open-loop and feedback execution, followed by the five-second LQR hold. The two directions lie on the same axis in joint-velocity space and do not cover all possible disturbances.
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Velocity-kick experiments, comparing the terminal error and the swing-up and hold outcomes for both execution modes. A divergent run has no finite terminal error.}\label{tab:kicks}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rrc|rcc|rcc}\toprule
+\multicolumn{3}{c|}{Velocity kick} & \multicolumn{3}{c|}{Open-loop} & \multicolumn{3}{c}{Feedback}\\
+$m$ [rad/s] & $t$ [s] & Direction & Error & Swing-up & Hold & Error & Swing-up & Hold\\\midrule
+0.05 & 2 & $+d$ & 7.316 & fail & fail & 0.002502 & pass & pass\\
+0.2 & 2 & $+d$ & 12.13 & fail & fail & 0.003282 & pass & pass\\
+0.05 & 2 & $-d$ & 2.144 & fail & fail & 0.003127 & pass & pass\\
+0.2 & 2 & $-d$ & 7.527 & fail & fail & diverged & fail & fail\\
+0.05 & 4 & $+d$ & 23.72 & fail & fail & 0.002991 & pass & pass\\
+0.2 & 4 & $+d$ & 13.27 & fail & fail & 553.1 & fail & fail\\
+0.05 & 4 & $-d$ & 11.9 & fail & fail & 0.002645 & pass & pass\\
+0.2 & 4 & $-d$ & 9.818 & fail & fail & 0.007673 & pass & pass\\
+\bottomrule\end{tabular}\end{table}
+
+In Table~\ref{tab:kicks}, feedback passes both tests in six of eight cases, while open-loop execution fails every case. The two feedback failures occur for the larger kick at 2~s in direction $-d$ and at 4~s in direction $+d$. The outcome therefore depends on when and how the disturbance acts, as well as its magnitude.
+
+For the early $-d$ kick, the feedback simulation becomes non-finite before the maneuver ends. The corresponding open-loop run is still finite at 6~s, but it also becomes non-finite during the subsequent LQR hold. The feedback law is designed locally around the planned trajectory, so a sufficiently large deviation can leave the region where it corrects effectively. In the successful cases, feedback corrects the deviation and remains on track, whereas simply replaying the planned torque cannot respond to it. Nominal open-loop execution already fails under finer integration, so the kick alone is not the sole cause of its failures.
+
+\begin{figure}[htbp]\centering\includegraphics[width=.94\linewidth]{fig_velocity_kick_grid.png}
+\caption{Terminal error for the velocity-kick cases, grouped by time and direction. Circles indicate that both swing-up and hold passed, while crosses indicate a failure. The feedback run with a non-finite terminal state is labeled separately.}\label{fig:kickgrid}\end{figure}
+
+Figure~\ref{fig:kick} illustrates the 0.2~rad/s kick at 4~s in direction $-d$. This case shows a clear contrast: feedback returns the arm toward the plan, while open-loop execution misses the target. The two failing feedback cases in Table~\ref{tab:kicks} show the limits of that recovery.
+
+\begin{figure}[htbp]\centering\includegraphics[width=1.0\linewidth]{fig_velocity_kick.png}
+\caption{Response to a 0.2~rad/s kick at four seconds in direction $-d$. The panels show $q_1$, $q_2$, and motor torque from top to bottom. Open-loop and feedback executions are compared with the planned histories (black dots); the orange dashed line marks the kick.}\label{fig:kick}\end{figure}
+
+
+\subsection{Five-second stabilization}
+To assess stabilization, we switch from the maneuver policy to a local discrete LQR at $t=6$~s and continue the simulation for five seconds. As Table~\ref{tab:nominal} shows, nominal feedback execution passes the hold test on both integration models. Nominal open-loop execution passes on the planning model but fails on the finer model, where it reaches the handover far from upright. Figure~\ref{fig:hold} compares the two finer-model runs. The open-loop run leaves the plotted range and becomes non-finite shortly after the handover. The local stabilizer succeeds here when the maneuver first brings the arm close enough to upright.
+\begin{figure}[htbp]\centering\includegraphics[width=.70\linewidth]{fig_lqr_hold.png}
+\caption{Nominal open-loop and feedback maneuvers with finer integration, followed by the same (local \emph{infinite-horizon}) LQR hold. From top to bottom, the panels show the first angle error (wrapped to $[-\pi,\pi)$), the relative angle, and motor torque. The dashed line marks the handover at six seconds, and the dotted lines show the angle tolerances. The failed open-loop trajectory leaves the plot's axes and blows up after the handover.}\label{fig:hold}\end{figure}
